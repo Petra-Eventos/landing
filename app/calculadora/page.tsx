@@ -86,16 +86,20 @@ export default function PaginaCalculadora() {
       <main>
         <section aria-labelledby="titulo-calculadora" className="pt-2 pb-[clamp(28px,4vw,64px)]">
           <div className={contenedor}>
-            <p className="text-[13px] font-bold tracking-[0.06em] text-azul-text uppercase">
+            <p className="calc-entrar text-[13px] font-bold tracking-[0.06em] text-azul-text uppercase">
               Calculadora gratis para proveedores de eventos
             </p>
             <h1
               id="titulo-calculadora"
-              className="mt-2 max-w-[18ch] font-display text-[clamp(32px,4.6vw,52px)] leading-[1.05] font-semibold tracking-[-0.01em] text-balance text-ink"
+              style={{ "--demora": "0.1s" } as React.CSSProperties}
+              className="calc-entrar mt-2 max-w-[18ch] font-display text-[clamp(32px,4.6vw,52px)] leading-[1.05] font-semibold tracking-[-0.01em] text-balance text-ink"
             >
               Calculá cuánto cobrar por invitado
             </h1>
-            <p className="mt-3 max-w-[52ch] text-[17px] text-ink-muted">
+            <p
+              style={{ "--demora": "0.2s" } as React.CSSProperties}
+              className="calc-entrar mt-3 max-w-[52ch] text-[17px] text-ink-muted"
+            >
               Cargá tus costos y tu margen: te damos el precio por invitado al instante.
             </p>
             <Calculadora />

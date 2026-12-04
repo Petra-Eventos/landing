@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Check, LoaderCircle, MessageCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, LoaderCircle, MessageCircle } from "lucide-react";
 import {
   RUBROS,
   VALORES_EJEMPLO,
@@ -24,6 +24,7 @@ import { URL_PRIVACIDAD, URL_REGISTRARME } from "@/lib/enlaces";
 const GUARDADO = "petra-calc";
 const ORIGEN = "petra-calc-origen";
 const CONTADO = "petra-calc-contado";
+const LISTO = "petra-calc-listo";
 
 type Origen = { utm_source: string; utm_medium: string; utm_campaign: string; referrer: string };
 
@@ -37,6 +38,41 @@ const FILAS: { campo: Campo; etiqueta: string; ayuda?: string; prefijo?: string;
     { campo: "otr", etiqueta: "Otros costos fijos", ayuda: "total del evento", prefijo: "$" },
     { campo: "mar", etiqueta: "Margen que querés ganar", ayuda: "sobre el precio final", sufijo: "%", decimal: true },
   ];
+
+/** El paso a paso: una pregunta por pantalla, en el orden de FILAS. */
+const PREGUNTAS: Record<Campo, { pregunta: string; ayuda: string }> = {
+  inv: { pregunta: "¿Cuántos invitados tiene el evento?", ayuda: "Pensá en una fiesta típica tuya." },
+  com: { pregunta: "¿Cuánto te cuesta la comida por invitado?", ayuda: "Lo que gastás vos, no lo que cobrás." },
+  beb: { pregunta: "¿Y la bebida por invitado?", ayuda: "Si no das bebida, poné 0." },
+  per: { pregunta: "¿Cuánto pagás de personal?", ayuda: "En total, por todo el evento." },
+  alq: { pregunta: "¿Vajilla, alquileres y traslados?", ayuda: "En total, por todo el evento." },
+  otr: { pregunta: "¿Algún otro costo fijo?", ayuda: "Si no tenés, dejalo en 0." },
+  mar: { pregunta: "¿Qué margen querés ganar?", ayuda: "Sobre el precio final, no sobre el costo." },
+};
+
+/** El precio grande: al aparecer corre desde 0 (menos de un segundo); después sigue lo que escribís. */
+function PrecioQueCorre({ valor }: { valor: number }) {
+  const [mostrado, setMostrado] = useState(valor);
+  const corrio = useRef(false);
+  useEffect(() => {
+    if (corrio.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      corrio.current = true;
+      const t = setTimeout(() => setMostrado(valor), 0);
+      return () => clearTimeout(t);
+    }
+    corrio.current = true;
+    const inicio = performance.now();
+    let cuadro = 0;
+    const paso = (ahora: number) => {
+      const t = Math.min(1, (ahora - inicio) / 900);
+      setMostrado(valor * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) cuadro = requestAnimationFrame(paso);
+    };
+    cuadro = requestAnimationFrame(paso);
+    return () => cancelAnimationFrame(cuadro);
+  }, [valor]);
+  return <>{pesos(mostrado)}</>;
+}
 
 // localStorage y sessionStorage pueden fallar (navegación privada, sitio bloqueado): nunca frenan la calculadora.
 function leer<T>(almacen: "local" | "session", clave: string): T | null {
@@ -69,6 +105,15 @@ const entrada =
 export function Calculadora() {
   const [valores, setValores] = useState<Valores>(VALORES_EJEMPLO);
   const tocado = useRef(false);
+  // El paso a paso (pedido de Rodri: "mostrá la información de a poco"): una pregunta por vez y, al final, el
+  // presupuesto. Quien ya lo terminó en este navegador vuelve directo al presupuesto.
+  const [paso, setPaso] = useState(0);
+  const terminado = paso >= FILAS.length;
+  useEffect(() => {
+    if (!leer<boolean>("local", LISTO)) return;
+    const t = setTimeout(() => setPaso(FILAS.length), 0);
+    return () => clearTimeout(t);
+  }, []);
 
   // Al entrar: lo que había escrito antes en este navegador y de dónde llegó (UTM y referrer), una vez por visita.
   useEffect(() => {
@@ -95,6 +140,20 @@ export function Calculadora() {
 
   const resultado = useMemo(() => calcular(valores), [valores]);
 
+  const contarUnaVez = () => {
+    if (leer<boolean>("session", CONTADO)) return;
+    guardar("session", CONTADO, true);
+    void mandar({ tipo: "calculo" }).catch(() => {});
+  };
+  const terminar = () => {
+    guardar("local", LISTO, true);
+    contarUnaVez();
+    setPaso(FILAS.length);
+    requestAnimationFrame(() =>
+      document.getElementById("calculadora")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
+  };
+
   const cambiar = (campo: Campo, valor: string) => {
     setValores((v) => {
       const nuevos = { ...v, [campo]: valor };
@@ -104,10 +163,7 @@ export function Calculadora() {
     // "calculo_realizado": una vez por visita, la primera vez que cambia un número.
     if (!tocado.current) {
       tocado.current = true;
-      if (!leer<boolean>("session", CONTADO)) {
-        guardar("session", CONTADO, true);
-        void mandar({ tipo: "calculo" }).catch(() => {});
-      }
+      contarUnaVez();
     }
   };
   // Al salir del campo, el número con sus puntos ("150000" → "150.000"). El margen queda como está.
@@ -133,14 +189,32 @@ export function Calculadora() {
     );
     obs.observe(el);
     return () => obs.disconnect();
-  }, []);
+  }, [terminado]);
+
+  if (!terminado)
+    return (
+      <PasoAPaso
+        paso={paso}
+        valores={valores}
+        cambiar={cambiar}
+        prolijar={prolijar}
+        atras={() => setPaso((p) => Math.max(0, p - 1))}
+        siguiente={() => (paso + 1 >= FILAS.length ? terminar() : setPaso(paso + 1))}
+        verEjemplo={terminar}
+        error={paso === FILAS.length - 1 || FILAS[paso].campo === "inv" ? ("error" in resultado ? resultado.error : null) : null}
+      />
+    );
 
   return (
-    <div className="mt-6 grid items-start gap-5 sm:mt-10 md:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <div
+      id="calculadora"
+      className="mt-6 grid scroll-mt-4 items-start gap-5 sm:mt-10 md:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]"
+    >
       <form
         onSubmit={(e) => e.preventDefault()}
         autoComplete="off"
-        className="rounded-[18px] border border-line bg-surface-raised p-[clamp(18px,2.4vw,28px)]"
+        style={{ "--demora": "0.45s" } as React.CSSProperties}
+        className="calc-entrar order-2 lg:order-1 rounded-[18px] border border-line bg-surface-raised p-[clamp(18px,2.4vw,28px)]"
       >
         <h2 className="font-display text-[22px] leading-tight font-semibold text-ink">Tus números</h2>
         <p className="mt-1 mb-3.5 text-[14px] text-ink-muted">
@@ -189,12 +263,12 @@ export function Calculadora() {
         </button>
       </form>
 
-      <div className="flex min-w-0 flex-col gap-5">
+      <div className="order-1 flex min-w-0 flex-col gap-5 lg:order-2">
         <aside
           ref={presupuesto}
           id="presupuesto"
           aria-label="Tu presupuesto"
-          className="overflow-hidden rounded-[18px] border border-line bg-surface-raised shadow-[0_24px_48px_-28px_#2a457373]"
+          className="calc-entrar overflow-hidden rounded-[18px] border border-line bg-surface-raised shadow-[0_24px_48px_-28px_#2a457373]"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-3 bg-marino px-[clamp(18px,2.4vw,28px)] py-[18px] text-on-marino">
             <b className="font-display text-[20px] font-semibold">Presupuesto</b>
@@ -207,7 +281,7 @@ export function Calculadora() {
             {ok ? (
               <>
                 <p className="my-2 font-display text-[clamp(44px,7vw,76px)] leading-none font-semibold whitespace-nowrap text-ink tabular-nums">
-                  {pesos(resultado.precioPorInvitado)}
+                  <PrecioQueCorre valor={resultado.precioPorInvitado} />
                 </p>
                 <p className="font-medium text-ink">
                   Total del evento: <strong>{pesos(resultado.total)}</strong>
@@ -267,7 +341,9 @@ export function Calculadora() {
           </div>
         </aside>
 
-        <PedirPorWhatsApp resultado={ok ? resultado : null} />
+        <div className="calc-entrar" style={{ "--demora": "0.9s" } as React.CSSProperties}>
+          <PedirPorWhatsApp resultado={ok ? resultado : null} />
+        </div>
       </div>
 
       {!presupuestoVisible && (
@@ -290,6 +366,135 @@ export function Calculadora() {
         </div>
       )}
     </div>
+  );
+}
+
+/** Una pregunta por pantalla, con el avance arriba. Enter pasa a la siguiente. */
+function PasoAPaso({
+  paso,
+  valores,
+  cambiar,
+  prolijar,
+  atras,
+  siguiente,
+  verEjemplo,
+  error,
+}: {
+  paso: number;
+  valores: Valores;
+  cambiar: (campo: Campo, valor: string) => void;
+  prolijar: (campo: Campo) => void;
+  atras: () => void;
+  siguiente: () => void;
+  verEjemplo: () => void;
+  error: string | null;
+}) {
+  const fila = FILAS[paso];
+  const { pregunta, ayuda } = PREGUNTAS[fila.campo];
+  const ultimo = paso === FILAS.length - 1;
+  const esEjemplo = valores[fila.campo] === VALORES_EJEMPLO[fila.campo];
+  const entradaRef = useRef<HTMLInputElement>(null);
+  const primera = useRef(true);
+  // En cada pregunta nueva, el cursor va al número (no en la primera: en el celular abriría el teclado de entrada).
+  useEffect(() => {
+    if (primera.current) {
+      primera.current = false;
+      return;
+    }
+    entradaRef.current?.focus({ preventScroll: true });
+    entradaRef.current?.select();
+  }, [paso]);
+
+  return (
+    <form
+      id="calculadora"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!error) siguiente();
+      }}
+      autoComplete="off"
+      style={{ "--demora": "0.35s" } as React.CSSProperties}
+      className="calc-entrar mt-8 w-full max-w-[560px] scroll-mt-4 rounded-[18px] border border-line bg-surface-raised p-[clamp(20px,3vw,32px)] shadow-[0_24px_48px_-28px_#2a457373] sm:mt-10"
+    >
+      <div className="flex items-center justify-between gap-3 text-[13px] font-semibold text-ink-muted">
+        <span>
+          Paso {paso + 1} de {FILAS.length}
+        </span>
+        <button type="button" onClick={verEjemplo} className="text-azul-text hover:underline hover:underline-offset-4">
+          Ver con valores de ejemplo
+        </button>
+      </div>
+      <div aria-hidden="true" className="mt-2.5 flex gap-1">
+        {FILAS.map((f, i) => (
+          <span key={f.campo} className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+            <span
+              className="block h-full rounded-full bg-azul transition-[width] duration-500 ease-out motion-reduce:transition-none"
+              style={{ width: i <= paso ? "100%" : "0%" }}
+            />
+          </span>
+        ))}
+      </div>
+
+      {/* La clave cambia con cada pregunta: así entra de nuevo, subiendo un poco. */}
+      <div key={paso} style={{ "--demora": "0s" } as React.CSSProperties} className="calc-entrar mt-7">
+        <label htmlFor="calc-pregunta" className="block font-display text-[clamp(24px,3.4vw,30px)] leading-tight font-semibold text-ink">
+          {pregunta}
+        </label>
+        <p className="mt-1.5 text-[15px] text-ink-muted">{ayuda}</p>
+        <div className="relative mt-5">
+          {fila.prefijo && (
+            <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[22px] text-ink-muted">
+              {fila.prefijo}
+            </span>
+          )}
+          <input
+            ref={entradaRef}
+            id="calc-pregunta"
+            inputMode={fila.decimal ? "decimal" : "numeric"}
+            value={valores[fila.campo]}
+            onChange={(e) => cambiar(fila.campo, e.target.value)}
+            onBlur={() => prolijar(fila.campo)}
+            aria-invalid={!!error || undefined}
+            aria-describedby={error ? "calc-pregunta-error" : undefined}
+            className={`h-16 w-full rounded-[14px] border-[1.5px] border-line bg-surface px-4 text-[26px] font-semibold text-ink tabular-nums outline-none focus:border-azul focus:ring-[3px] focus:ring-azul/30 ${fila.prefijo ? "pl-10" : ""} ${fila.sufijo ? "pr-11" : ""}`}
+          />
+          {fila.sufijo && (
+            <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[22px] text-ink-muted">
+              {fila.sufijo}
+            </span>
+          )}
+        </div>
+        {error ? (
+          <p id="calc-pregunta-error" role="alert" className="mt-2 text-[14px] font-medium text-[#8c1d18]">
+            {error}
+          </p>
+        ) : (
+          esEjemplo && <p className="mt-2 text-[13px] text-ink-muted">Es un valor de ejemplo: cambialo por el tuyo.</p>
+        )}
+      </div>
+
+      <div className="mt-7 flex items-center justify-between gap-3">
+        {paso > 0 ? (
+          <button
+            type="button"
+            onClick={atras}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-[12px] px-2 text-[15px] font-semibold text-ink-muted hover:text-ink"
+          >
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            Atrás
+          </button>
+        ) : (
+          <span />
+        )}
+        <button
+          disabled={!!error}
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[12px] bg-azul px-6 text-[16px] font-bold text-on-azul transition-colors hover:bg-azul-hover disabled:opacity-60"
+        >
+          {ultimo ? "Ver mi precio" : "Siguiente"}
+          <ArrowRight aria-hidden="true" className="size-5" />
+        </button>
+      </div>
+    </form>
   );
 }
 

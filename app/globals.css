@@ -620,3 +620,21 @@ html.cargando body {
     display: none;
   }
 }
+
+/* Calculadora (/calculadora): todo aparece de a poco. Cada pregunta entra subiendo un poco y, al final, el presupuesto,
+   los números y el contacto entran en cascada (--demora). Sin movimiento si la persona lo pidió. */
+@keyframes calc-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .calc-entrar {
+    animation: calc-entrar 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) var(--demora, 0s) both;
+  }
+}
