@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Check, LoaderCircle } from "lucide-react";
+import { Check, LoaderCircle, MessageCircle } from "lucide-react";
 import {
   RUBROS,
   VALORES_EJEMPLO,
@@ -302,10 +302,15 @@ function PedirPorWhatsApp({ resultado }: { resultado: Calculo | null }) {
   const [error, setError] = useState<{ campo?: "nombre" | "rubro" | "whatsapp" | "acepto"; texto: string } | null>(
     null,
   );
+  // Plegado hasta que la persona dice que quiere que la contacten (pedido de Rodri): primero, qué gana.
+  const [desplegado, setDesplegado] = useState(false);
+  // Cuándo se abrió el formulario: completarlo en menos de 2,5 s es de un programa, no de una persona.
   const abierto = useRef(0);
-  useEffect(() => {
+  const desplegar = () => {
     abierto.current = performance.now();
-  }, []);
+    setDesplegado(true);
+    requestAnimationFrame(() => document.getElementById("pedido-nombre")?.focus());
+  };
   // Al enviarse, el mensaje de éxito queda a la vista (reemplaza al formulario, que era más alto).
   const exito = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -388,8 +393,55 @@ function PedirPorWhatsApp({ resultado }: { resultado: Calculo | null }) {
   const campo =
     "h-12 w-full rounded-[12px] border-[1.5px] border-line bg-surface px-3.5 text-[16px] text-ink outline-none focus:border-azul focus:ring-[3px] focus:ring-azul/30 aria-[invalid=true]:border-[#b3261e]";
 
+  if (!desplegado)
+    return (
+      <section
+        aria-labelledby="contacto-titulo"
+        className="flex flex-col gap-4 rounded-[18px] border border-line bg-surface-raised p-[clamp(18px,2.4vw,28px)]"
+      >
+        <div className="flex items-start gap-3">
+          <span
+            aria-hidden="true"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-azul-soft text-azul-text"
+          >
+            <MessageCircle className="size-5" />
+          </span>
+          <div>
+            <h2 id="contacto-titulo" className="font-display text-[22px] leading-tight font-semibold text-ink">
+              ¿Querés que te contactemos?
+            </h2>
+            <p className="mt-1 text-[15px] text-ink-muted">Si te sirve, te escribimos por WhatsApp con:</p>
+          </div>
+        </div>
+        <ul className="flex flex-col gap-2 text-[15px] text-ink">
+          {[
+            "Este presupuesto, para que lo tengas a mano.",
+            "Cómo tus clientes pueden ver tu precio solos, con un cotizador con tu marca.",
+          ].map((t) => (
+            <li key={t} className="flex items-start gap-2.5">
+              <Check aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-oliva-text" strokeWidth={2.5} />
+              {t}
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+          <button
+            type="button"
+            onClick={desplegar}
+            aria-expanded={false}
+            aria-controls="pedido-form"
+            className="inline-flex min-h-12 items-center justify-center rounded-[12px] bg-azul px-6 text-[16px] font-bold text-on-azul transition-colors hover:bg-azul-hover"
+          >
+            Sí, que me contacten
+          </button>
+          <span className="text-[13px] text-ink-muted">Sin crear una cuenta. Solo tu nombre, rubro y WhatsApp.</span>
+        </div>
+      </section>
+    );
+
   return (
     <form
+      id="pedido-form"
       onSubmit={enviar}
       noValidate
       aria-labelledby="pedido-titulo"
@@ -397,9 +449,9 @@ function PedirPorWhatsApp({ resultado }: { resultado: Calculo | null }) {
     >
       <div>
         <h2 id="pedido-titulo" className="font-display text-[22px] leading-tight font-semibold text-ink">
-          ¿Te mandamos este presupuesto por WhatsApp?
+          Dejanos tus datos
         </h2>
-        <p className="mt-1 text-[14px] text-ink-muted">Dejanos tus datos y te escribimos con estos números.</p>
+        <p className="mt-1 text-[14px] text-ink-muted">Te escribimos por WhatsApp con este presupuesto.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
