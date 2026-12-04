@@ -195,7 +195,7 @@ export function Calculadora() {
 
   if (!terminado)
     return (
-      <div className="mt-8 flex max-w-[560px] flex-col gap-5 sm:mt-10">
+      <div className="mt-6 flex max-w-[560px] flex-col gap-5 sm:mt-7">
       <PasoAPaso
         paso={paso}
         valores={valores}
