@@ -13,6 +13,7 @@ import {
   type Campo,
   type Valores,
 } from "@/lib/calculadora";
+import { InvitacionPetra } from "@/components/invitacion-petra";
 import { URL_PRIVACIDAD, URL_REGISTRARME } from "@/lib/enlaces";
 
 /*
@@ -193,6 +194,7 @@ export function Calculadora() {
 
   if (!terminado)
     return (
+      <div className="mt-8 flex max-w-[560px] flex-col gap-5 sm:mt-10">
       <PasoAPaso
         paso={paso}
         valores={valores}
@@ -203,6 +205,10 @@ export function Calculadora() {
         verEjemplo={terminar}
         error={paso === FILAS.length - 1 || FILAS[paso].campo === "inv" ? ("error" in resultado ? resultado.error : null) : null}
       />
+        <div className="calc-entrar" style={{ "--demora": "0.6s" } as React.CSSProperties}>
+          <InvitacionPetra chica />
+        </div>
+      </div>
     );
 
   return (
@@ -341,7 +347,11 @@ export function Calculadora() {
           </div>
         </aside>
 
-        <div className="calc-entrar" style={{ "--demora": "0.9s" } as React.CSSProperties}>
+        {/* Crear la cuenta, pegado al precio (pedido de Rodri). */}
+        <div className="calc-entrar" style={{ "--demora": "0.7s" } as React.CSSProperties}>
+          <InvitacionPetra />
+        </div>
+        <div className="calc-entrar" style={{ "--demora": "1s" } as React.CSSProperties}>
           <PedirPorWhatsApp resultado={ok ? resultado : null} />
         </div>
       </div>
@@ -414,7 +424,7 @@ function PasoAPaso({
       }}
       autoComplete="off"
       style={{ "--demora": "0.35s" } as React.CSSProperties}
-      className="calc-entrar mt-8 w-full max-w-[560px] scroll-mt-4 rounded-[18px] border border-line bg-surface-raised p-[clamp(20px,3vw,32px)] shadow-[0_24px_48px_-28px_#2a457373] sm:mt-10"
+      className="calc-entrar w-full scroll-mt-4 rounded-[18px] border border-line bg-surface-raised p-[clamp(20px,3vw,32px)] shadow-[0_24px_48px_-28px_#2a457373] sm:mt-10"
     >
       <div className="flex items-center justify-between gap-3 text-[13px] font-semibold text-ink-muted">
         <span>

@@ -638,3 +638,81 @@ html.cargando body {
     animation: calc-entrar 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) var(--demora, 0s) both;
   }
 }
+
+/* La invitación a crear la cuenta en la calculadora (pedido de Rodri): el logo de Petra salta sin parar (se estira al
+   subir y se aplasta al caer, y su sombra se achica arriba), las luces de la guirnalda titilan cada una a su ritmo y el
+   botón brilla de vez en cuando. Con menos movimiento: todo quieto y las luces prendidas. */
+@keyframes petra-salto {
+  0%,
+  100% {
+    transform: translateY(0) scale(1.06, 0.94);
+  }
+  12% {
+    transform: translateY(0) scale(1, 1);
+  }
+  45% {
+    transform: translateY(-16px) scale(0.97, 1.04);
+  }
+  78% {
+    transform: translateY(0) scale(1, 1);
+  }
+  88% {
+    transform: translateY(0) scale(1.07, 0.93);
+  }
+}
+@keyframes petra-sombra {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.35;
+  }
+  45% {
+    transform: scaleX(0.55);
+    opacity: 0.15;
+  }
+}
+@keyframes luz-titila {
+  0%,
+  100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 3px currentColor);
+  }
+  50% {
+    opacity: 0.35;
+    filter: none;
+  }
+}
+@keyframes boton-brillo {
+  0%,
+  70%,
+  100% {
+    box-shadow: 0 0 0 0 #caa23b00;
+  }
+  80% {
+    box-shadow: 0 0 0 6px #caa23b99;
+  }
+  92% {
+    box-shadow: 0 0 0 12px #caa23b00;
+  }
+}
+.luz-fiesta {
+  filter: drop-shadow(0 0 3px currentColor);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .petra-salta {
+    animation: petra-salto 1.3s cubic-bezier(0.4, 0, 0.3, 1) infinite;
+    transform-origin: 50% 100%;
+  }
+  .petra-sombra {
+    animation: petra-sombra 1.3s cubic-bezier(0.4, 0, 0.3, 1) infinite;
+  }
+  .luz-fiesta {
+    animation: luz-titila 1.6s ease-in-out var(--demora, 0s) infinite;
+  }
+  .boton-fiesta {
+    animation: boton-brillo 2.6s ease-out 1s infinite;
+  }
+  .invitacion-petra:hover .petra-salta {
+    animation-duration: 0.8s;
+  }
+}
