@@ -52,17 +52,15 @@ const contenedor = "mx-auto w-full max-w-[1240px] px-4 sm:px-[max(5vw,16px)]";
 const PASOS = [
   {
     titulo: "Sumás tus costos",
-    texto:
-      "Lo que gastás por cada invitado (comida y bebida) más lo que gastás una sola vez por evento (personal, vajilla, traslados).",
+    texto: "Lo de cada invitado (comida y bebida) más lo fijo del evento (personal, vajilla, traslados).",
   },
   {
     titulo: "Los repartís por invitado",
-    texto: "El costo total dividido la cantidad de invitados te da cuánto te cuesta cada uno.",
+    texto: "El costo total dividido los invitados.",
   },
   {
     titulo: "Le sumás tu margen",
-    texto:
-      "El precio sale de dividir el costo por invitado por (1 − margen). Así el margen es sobre lo que cobrás, no sobre lo que gastás.",
+    texto: "Costo por invitado ÷ (1 − margen): el margen es sobre lo que cobrás.",
   },
 ];
 
@@ -97,23 +95,9 @@ export default function PaginaCalculadora() {
             >
               Calculá cuánto cobrar por invitado
             </h1>
-            <p className="mt-3.5 max-w-[62ch] text-[17px] text-ink-muted">
-              Para caterings, DJs, ambientación y organizadores. Cargá lo que te cuesta el evento y lo que querés ganar:
-              te decimos qué precio por invitado pasarle a tu cliente y cuánto te queda.
+            <p className="mt-3 max-w-[52ch] text-[17px] text-ink-muted">
+              Cargá tus costos y tu margen: te damos el precio por invitado al instante.
             </p>
-            <ol className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-semibold text-ink">
-              {["Cargá tus costos", "Elegí tu margen", "Mirá tu precio por invitado"].map((t, i) => (
-                <li key={t} className="flex items-center gap-2">
-                  <span
-                    aria-hidden="true"
-                    className="inline-flex size-6 items-center justify-center rounded-full bg-azul-soft text-[13px] text-azul-text"
-                  >
-                    {i + 1}
-                  </span>
-                  {t}
-                </li>
-              ))}
-            </ol>
             <Calculadora />
           </div>
         </section>
@@ -135,8 +119,7 @@ export default function PaginaCalculadora() {
               ))}
             </ol>
             <p className="mt-6 max-w-[70ch] text-[14px] text-ink-muted">
-              Con 30 % de margen, de cada $ 100 que cobrás, $ 30 son ganancia. Si en cambio le sumaras 30 % al costo, tu
-              ganancia real sería cerca de 23 %.
+              Con 30 % de margen, de cada $ 100 que cobrás, $ 30 son ganancia.
             </p>
           </div>
         </section>
@@ -151,8 +134,8 @@ export default function PaginaCalculadora() {
                 Que tus clientes vean el precio solos
               </h2>
               <p className="mt-3.5 max-w-[56ch] text-on-marino-muted">
-                Con Petra armás un cotizador con tu marca. Tu cliente elige fecha, invitados, menú y extras, ve un precio
-                al instante, y el pedido completo te llega por WhatsApp.
+                Con Petra armás un cotizador con tu marca: tu cliente ve el precio al instante y el pedido te llega por
+                WhatsApp.
               </p>
               <ul className="mt-[18px] grid gap-2 text-on-marino-muted">
                 {["Empezar es gratis", "Petra Premium gratis por 1 año"].map((t) => (

@@ -126,7 +126,11 @@ export function Calculadora() {
   useEffect(() => {
     const el = presupuesto.current;
     if (!el || !("IntersectionObserver" in window)) return;
-    const obs = new IntersectionObserver(([e]) => setPresupuestoVisible(e.isIntersecting), { threshold: 0.15 });
+    // Se esconde mientras se ve el presupuesto y también después de pasarlo (ya lo vio).
+    const obs = new IntersectionObserver(
+      ([e]) => setPresupuestoVisible(e.isIntersecting || e.boundingClientRect.top < 0),
+      { threshold: 0.15 },
+    );
     obs.observe(el);
     return () => obs.disconnect();
   }, []);
@@ -140,7 +144,7 @@ export function Calculadora() {
       >
         <h2 className="font-display text-[22px] leading-tight font-semibold text-ink">Tus números</h2>
         <p className="mt-1 mb-3.5 text-[14px] text-ink-muted">
-          Vienen cargados con valores de ejemplo: reemplazalos por los tuyos.
+          Son valores de ejemplo: cambialos por los tuyos.
         </p>
         {FILAS.map((f) => (
           <div
@@ -378,8 +382,7 @@ function PedirPorWhatsApp({ resultado }: { resultado: Calculo | null }) {
           Listo, {nombre.trim().split(/\s+/)[0]}. Te escribimos por WhatsApp.
         </p>
         <p className="text-ink-muted">
-          Mientras tanto, armá tu cotizador: tus clientes eligen fecha, invitados, menú y extras, ven un precio al
-          instante y el pedido te llega por WhatsApp.
+          Mientras tanto, armá tu cotizador gratis.
         </p>
         <a
           href={URL_REGISTRARME}
@@ -408,22 +411,11 @@ function PedirPorWhatsApp({ resultado }: { resultado: Calculo | null }) {
           </span>
           <div>
             <h2 id="contacto-titulo" className="font-display text-[22px] leading-tight font-semibold text-ink">
-              ¿Querés que te contactemos?
+              ¿Te lo mandamos por WhatsApp?
             </h2>
-            <p className="mt-1 text-[15px] text-ink-muted">Si te sirve, te escribimos por WhatsApp con:</p>
+            <p className="mt-1 text-[15px] text-ink-muted">Te escribimos con este presupuesto.</p>
           </div>
         </div>
-        <ul className="flex flex-col gap-2 text-[15px] text-ink">
-          {[
-            "Este presupuesto, para que lo tengas a mano.",
-            "Cómo tus clientes pueden ver tu precio solos, con un cotizador con tu marca.",
-          ].map((t) => (
-            <li key={t} className="flex items-start gap-2.5">
-              <Check aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-oliva-text" strokeWidth={2.5} />
-              {t}
-            </li>
-          ))}
-        </ul>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
           <button
             type="button"
@@ -432,9 +424,9 @@ function PedirPorWhatsApp({ resultado }: { resultado: Calculo | null }) {
             aria-controls="pedido-form"
             className="inline-flex min-h-12 items-center justify-center rounded-[12px] bg-azul px-6 text-[16px] font-bold text-on-azul transition-colors hover:bg-azul-hover"
           >
-            Sí, que me contacten
+            Sí, mandámelo
           </button>
-          <span className="text-[13px] text-ink-muted">Sin crear una cuenta. Solo tu nombre, rubro y WhatsApp.</span>
+          <span className="text-[13px] text-ink-muted">Sin crear una cuenta.</span>
         </div>
       </section>
     );
@@ -449,9 +441,8 @@ function PedirPorWhatsApp({ resultado }: { resultado: Calculo | null }) {
     >
       <div>
         <h2 id="pedido-titulo" className="font-display text-[22px] leading-tight font-semibold text-ink">
-          Dejanos tus datos
+          Tus datos
         </h2>
-        <p className="mt-1 text-[14px] text-ink-muted">Te escribimos por WhatsApp con este presupuesto.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -518,7 +509,7 @@ function PedirPorWhatsApp({ resultado }: { resultado: Calculo | null }) {
           aria-invalid={error?.campo === "acepto" || undefined}
           className="mt-0.5 size-5 shrink-0 accent-azul"
         />
-        <span>Acepto que Petra me escriba por WhatsApp sobre este presupuesto y sobre Petra.</span>
+        <span>Acepto que Petra me escriba por WhatsApp.</span>
       </label>
 
       {error && (
@@ -536,8 +527,7 @@ function PedirPorWhatsApp({ resultado }: { resultado: Calculo | null }) {
       </button>
 
       <p className="text-[13px] text-ink-muted">
-        Usamos tus datos solo para escribirte por WhatsApp sobre este presupuesto y contarte de Petra. No los
-        compartimos con nadie.{" "}
+        Solo los usamos para escribirte. No los compartimos.{" "}
         <a href={URL_PRIVACIDAD} className="font-semibold text-azul-text underline underline-offset-4">
           Privacidad
         </a>
