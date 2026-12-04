@@ -176,17 +176,18 @@ export function Calculadora() {
   const ok = !("error" in resultado);
   const total = ok ? resultado.total || 1 : 1;
 
-  // En el celular el presupuesto queda debajo de los números: mientras no se ve, una barra fija abajo muestra el precio
-  // por invitado, que cambia mientras escribís, y lleva al presupuesto.
+  // El recorrido (pedido de Rodri): 1, simular; 2, crear la cuenta; 3, si quiere, que lo contactemos. En el celular,
+  // mientras la invitación a crear la cuenta todavía está más abajo, una barra fija lleva a crearla con el precio a la vista.
   const presupuesto = useRef<HTMLElement>(null);
-  const [presupuestoVisible, setPresupuestoVisible] = useState(true);
+  const invitacion = useRef<HTMLDivElement>(null);
+  const [invitacionMasAbajo, setInvitacionMasAbajo] = useState(false);
   useEffect(() => {
-    const el = presupuesto.current;
+    const el = invitacion.current;
     if (!el || !("IntersectionObserver" in window)) return;
-    // Se esconde mientras se ve el presupuesto y también después de pasarlo (ya lo vio).
+    // Solo mientras está más abajo: cuando la ve, o ya la pasó (está en el paso 3), la barra no aparece.
     const obs = new IntersectionObserver(
-      ([e]) => setPresupuestoVisible(e.isIntersecting || e.boundingClientRect.top < 0),
-      { threshold: 0.15 },
+      ([e]) => setInvitacionMasAbajo(!e.isIntersecting && e.boundingClientRect.top > 0),
+      { threshold: 0.3 },
     );
     obs.observe(el);
     return () => obs.disconnect();
@@ -205,76 +206,23 @@ export function Calculadora() {
         verEjemplo={terminar}
         error={paso === FILAS.length - 1 || FILAS[paso].campo === "inv" ? ("error" in resultado ? resultado.error : null) : null}
       />
-        <div className="calc-entrar" style={{ "--demora": "0.6s" } as React.CSSProperties}>
-          <InvitacionPetra chica />
-        </div>
       </div>
     );
 
   return (
+    <>
+    <Recorrido />
     <div
       id="calculadora"
-      className="mt-6 grid scroll-mt-4 items-start gap-5 sm:mt-10 md:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]"
+      className="mt-5 grid scroll-mt-4 items-start gap-5 sm:mt-6 md:gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]"
     >
-      <form
-        onSubmit={(e) => e.preventDefault()}
-        autoComplete="off"
-        style={{ "--demora": "0.45s" } as React.CSSProperties}
-        className="calc-entrar order-2 lg:order-1 rounded-[18px] border border-line bg-surface-raised p-[clamp(18px,2.4vw,28px)]"
-      >
-        <h2 className="font-display text-[22px] leading-tight font-semibold text-ink">Tus números</h2>
-        <p className="mt-1 mb-3.5 text-[14px] text-ink-muted">
-          Son valores de ejemplo: cambialos por los tuyos.
-        </p>
-        {FILAS.map((f) => (
-          <div
-            key={f.campo}
-            className="grid grid-cols-[minmax(0,1fr)_132px] items-center gap-3 border-t border-line py-2.5 sm:grid-cols-[minmax(0,1fr)_168px]"
-          >
-            <label htmlFor={`calc-${f.campo}`} className="font-medium text-ink">
-              {f.etiqueta}
-              {f.ayuda && <span className="block text-[13px] font-normal text-ink-muted">{f.ayuda}</span>}
-            </label>
-            <div className="relative">
-              {f.prefijo && (
-                <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[15px] text-ink-muted">
-                  {f.prefijo}
-                </span>
-              )}
-              <input
-                id={`calc-${f.campo}`}
-                inputMode={f.decimal ? "decimal" : "numeric"}
-                value={valores[f.campo]}
-                onChange={(e) => cambiar(f.campo, e.target.value)}
-                onBlur={() => prolijar(f.campo)}
-                className={`${entrada} ${f.prefijo ? "pl-7" : ""} ${f.sufijo ? "pr-8" : ""}`}
-              />
-              {f.sufijo && (
-                <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[15px] text-ink-muted">
-                  {f.sufijo}
-                </span>
-              )}
-            </div>
-          </div>
-        ))}
-        <button
-          type="button"
-          onClick={() => {
-            setValores(VALORES_EJEMPLO);
-            guardar("local", GUARDADO, VALORES_EJEMPLO);
-          }}
-          className="mt-3 min-h-11 text-[14px] font-semibold text-azul-text hover:underline hover:underline-offset-4"
-        >
-          Volver a los valores de ejemplo
-        </button>
-      </form>
-
-      <div className="order-1 flex min-w-0 flex-col gap-5 lg:order-2">
+      {/* Izquierda: el presupuesto y, plegados debajo, los números para cambiarlo. */}
+      <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
         <aside
           ref={presupuesto}
           id="presupuesto"
           aria-label="Tu presupuesto"
-          className="calc-entrar overflow-hidden rounded-[18px] border border-line bg-surface-raised shadow-[0_24px_48px_-28px_#2a457373]"
+          className="calc-entrar order-1 overflow-hidden lg:order-none rounded-[18px] border border-line bg-surface-raised shadow-[0_24px_48px_-28px_#2a457373]"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-3 bg-marino px-[clamp(18px,2.4vw,28px)] py-[18px] text-on-marino">
             <b className="font-display text-[20px] font-semibold">Presupuesto</b>
@@ -347,35 +295,134 @@ export function Calculadora() {
           </div>
         </aside>
 
-        {/* Crear la cuenta, pegado al precio (pedido de Rodri). */}
-        <div className="calc-entrar" style={{ "--demora": "0.7s" } as React.CSSProperties}>
-          <InvitacionPetra />
+        {/* Los números, plegados: ya los cargó en el paso a paso; quedan a mano para ajustar sin tapar los pasos 2 y 3. */}
+        <details
+          style={{ "--demora": "1.2s" } as React.CSSProperties}
+          className="calc-entrar group order-4 rounded-[18px] border border-line bg-surface-raised lg:order-none"
+        >
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-[clamp(18px,2.4vw,28px)] py-3 font-semibold text-ink [&::-webkit-details-marker]:hidden">
+            Cambiar mis números
+            <span aria-hidden="true" className="text-[20px] text-ink-muted transition-transform group-open:rotate-45">+</span>
+          </summary>
+      <form
+        onSubmit={(e) => e.preventDefault()}
+        autoComplete="off"
+        className="rounded-b-[18px] border-t border-line px-[clamp(18px,2.4vw,28px)] pt-1 pb-[clamp(18px,2.4vw,28px)]"
+      >
+        <p className="mt-3 mb-3.5 text-[14px] text-ink-muted">El precio cambia mientras escribís.</p>
+        {FILAS.map((f) => (
+          <div
+            key={f.campo}
+            className="grid grid-cols-[minmax(0,1fr)_132px] items-center gap-3 border-t border-line py-2.5 sm:grid-cols-[minmax(0,1fr)_168px]"
+          >
+            <label htmlFor={`calc-${f.campo}`} className="font-medium text-ink">
+              {f.etiqueta}
+              {f.ayuda && <span className="block text-[13px] font-normal text-ink-muted">{f.ayuda}</span>}
+            </label>
+            <div className="relative">
+              {f.prefijo && (
+                <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[15px] text-ink-muted">
+                  {f.prefijo}
+                </span>
+              )}
+              <input
+                id={`calc-${f.campo}`}
+                inputMode={f.decimal ? "decimal" : "numeric"}
+                value={valores[f.campo]}
+                onChange={(e) => cambiar(f.campo, e.target.value)}
+                onBlur={() => prolijar(f.campo)}
+                className={`${entrada} ${f.prefijo ? "pl-7" : ""} ${f.sufijo ? "pr-8" : ""}`}
+              />
+              {f.sufijo && (
+                <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[15px] text-ink-muted">
+                  {f.sufijo}
+                </span>
+              )}
+            </div>
+          </div>
+        ))}
+        <button
+          type="button"
+          onClick={() => {
+            setValores(VALORES_EJEMPLO);
+            guardar("local", GUARDADO, VALORES_EJEMPLO);
+          }}
+          className="mt-3 min-h-11 text-[14px] font-semibold text-azul-text hover:underline hover:underline-offset-4"
+        >
+          Volver a los valores de ejemplo
+        </button>
+      </form>
+        </details>
+      </div>
+
+      {/* Derecha (abajo en el celular): paso 2, crear la cuenta, y paso 3, si quiere, que lo contactemos. */}
+      <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
+        {/* Paso 2: crear la cuenta, pegado al precio (pedido de Rodri). */}
+        <div ref={invitacion} className="calc-entrar order-2 lg:order-none" style={{ "--demora": "0.7s" } as React.CSSProperties}>
+          <InvitacionPetra etiqueta="Paso 2 · Tu cotizador" />
         </div>
-        <div className="calc-entrar" style={{ "--demora": "1s" } as React.CSSProperties}>
+        <div className="calc-entrar order-3 lg:order-none" style={{ "--demora": "1s" } as React.CSSProperties}>
           <PedirPorWhatsApp resultado={ok ? resultado : null} />
         </div>
       </div>
 
-      {!presupuestoVisible && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface-raised/95 px-4 pt-2.5 pb-[max(env(safe-area-inset-bottom),10px)] shadow-[0_-8px_24px_-12px_#2a457340] lg:hidden">
+      {invitacionMasAbajo && (
+        <div className="calc-entrar fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface-raised/95 px-4 pt-2.5 pb-[max(env(safe-area-inset-bottom),10px)] shadow-[0_-8px_24px_-12px_#2a457340] lg:hidden">
           <div className="mx-auto flex max-w-[640px] items-center justify-between gap-3">
             <p className="min-w-0 leading-tight">
-              <span className="block text-[12px] font-semibold text-ink-muted">Precio por invitado</span>
-              <span aria-live="polite" className="font-display text-[24px] font-semibold text-ink tabular-nums">
-                {ok ? pesos(resultado.precioPorInvitado) : "—"}
-              </span>
+              <span className="block text-[12px] font-semibold text-ink-muted">Paso 2</span>
+              <span className="font-semibold text-ink">Que tus clientes lo vean solos</span>
             </p>
-            <button
-              type="button"
-              onClick={() => presupuesto.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-[12px] bg-azul px-4 text-[15px] font-bold text-on-azul"
+            <a
+              href={URL_REGISTRARME}
+              className="boton-fiesta inline-flex min-h-11 shrink-0 items-center rounded-[12px] bg-dorado px-4 text-[15px] font-bold text-on-dorado"
             >
-              Ver presupuesto
-            </button>
+              Crear mi cuenta
+            </a>
           </div>
         </div>
       )}
     </div>
+    </>
+  );
+}
+
+/** Los tres pasos, arriba del resultado: lo hecho con su tilde, lo que sigue marcado y el contacto como opcional. */
+function Recorrido() {
+  const pasos = [
+    { texto: "Simulaste tu precio", estado: "hecho" },
+    { texto: "Creá tu cotizador gratis", estado: "sigue" },
+    { texto: "Si querés, te escribimos", estado: "opcional" },
+  ] as const;
+  return (
+    <ol
+      aria-label="Tus pasos"
+      className="calc-entrar mt-6 flex flex-wrap items-center gap-x-2 gap-y-2 text-[14px] sm:mt-8"
+    >
+      {pasos.map((p, i) => (
+        <li key={p.texto} className="flex items-center gap-2">
+          {i > 0 && <span aria-hidden="true" className="hidden h-px w-6 bg-line-strong sm:block" />}
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold ${
+              p.estado === "hecho"
+                ? "bg-oliva-soft text-oliva-text"
+                : p.estado === "sigue"
+                  ? "bg-dorado-soft text-ink ring-1 ring-dorado"
+                  : "text-ink-muted"
+            }`}
+          >
+            {p.estado === "hecho" ? (
+              <Check aria-hidden="true" className="size-4" strokeWidth={3} />
+            ) : (
+              <span aria-hidden="true">{i + 1}.</span>
+            )}
+            {p.texto}
+            {p.estado === "hecho" && <span className="sr-only"> (hecho)</span>}
+            {p.estado === "sigue" && <span className="sr-only"> (lo que sigue)</span>}
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -625,10 +672,11 @@ function PedirPorWhatsApp({ resultado }: { resultado: Calculo | null }) {
             <MessageCircle className="size-5" />
           </span>
           <div>
-            <h2 id="contacto-titulo" className="font-display text-[22px] leading-tight font-semibold text-ink">
-              ¿Te lo mandamos por WhatsApp?
+            <p className="text-[12px] font-bold tracking-[0.06em] text-ink-muted uppercase">Paso 3 · Opcional</p>
+            <h2 id="contacto-titulo" className="mt-0.5 font-display text-[20px] leading-tight font-semibold text-ink">
+              ¿Preferís que te escribamos?
             </h2>
-            <p className="mt-1 text-[15px] text-ink-muted">Te escribimos con este presupuesto.</p>
+            <p className="mt-1 text-[15px] text-ink-muted">Te mandamos este presupuesto por WhatsApp.</p>
           </div>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
@@ -637,11 +685,10 @@ function PedirPorWhatsApp({ resultado }: { resultado: Calculo | null }) {
             onClick={desplegar}
             aria-expanded={false}
             aria-controls="pedido-form"
-            className="inline-flex min-h-12 items-center justify-center rounded-[12px] bg-azul px-6 text-[16px] font-bold text-on-azul transition-colors hover:bg-azul-hover"
+            className="inline-flex min-h-12 items-center justify-center rounded-[12px] border-[1.5px] border-line-strong bg-surface px-6 text-[16px] font-bold text-ink transition-colors hover:border-ink"
           >
-            Sí, mandámelo
+            Sí, escribime
           </button>
-          <span className="text-[13px] text-ink-muted">Sin crear una cuenta.</span>
         </div>
       </section>
     );

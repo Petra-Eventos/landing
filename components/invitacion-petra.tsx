@@ -22,7 +22,7 @@ const LUCES = Array.from({ length: 11 }, (_, i) => {
   return { x, y: cuerda(x) + 7, color: COLORES[i % COLORES.length], demora: `${(i % 4) * 0.35 + (i % 3) * 0.12}s` };
 });
 
-export function InvitacionPetra({ chica = false }: { chica?: boolean }) {
+export function InvitacionPetra({ chica = false, etiqueta }: { chica?: boolean; etiqueta?: string }) {
   return (
     <a
       href={URL_REGISTRARME}
@@ -62,6 +62,9 @@ export function InvitacionPetra({ chica = false }: { chica?: boolean }) {
           <span className="petra-sombra mt-1 h-1.5 w-10 rounded-full bg-black/30" />
         </div>
         <div className="min-w-0">
+          {etiqueta && (
+            <p className="mb-1 text-[12px] font-bold tracking-[0.06em] text-dorado-soft uppercase">{etiqueta}</p>
+          )}
           <p className={`font-display leading-tight font-semibold text-on-marino ${chica ? "text-[19px]" : "text-[22px]"}`}>
             Que tus clientes vean el precio solos
           </p>
