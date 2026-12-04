@@ -88,16 +88,32 @@ export default function PaginaCalculadora() {
       <main>
         <section aria-labelledby="titulo-calculadora" className="pt-2 pb-[clamp(28px,4vw,64px)]">
           <div className={contenedor}>
+            <p className="text-[13px] font-bold tracking-[0.06em] text-azul-text uppercase">
+              Calculadora gratis para proveedores de eventos
+            </p>
             <h1
               id="titulo-calculadora"
-              className="max-w-[16ch] font-display text-[clamp(32px,4.6vw,52px)] leading-[1.05] font-semibold tracking-[-0.01em] text-balance text-ink"
+              className="mt-2 max-w-[18ch] font-display text-[clamp(32px,4.6vw,52px)] leading-[1.05] font-semibold tracking-[-0.01em] text-balance text-ink"
             >
-              ¿Cuánto cobrar por invitado?
+              Calculá cuánto cobrar por invitado
             </h1>
-            <p className="mt-3.5 max-w-[60ch] text-[17px] text-ink-muted">
-              Cargá tus costos y el margen que querés ganar. La calculadora te da el precio por invitado y el total del
-              evento, al instante.
+            <p className="mt-3.5 max-w-[62ch] text-[17px] text-ink-muted">
+              Para caterings, DJs, ambientación y organizadores. Cargá lo que te cuesta el evento y lo que querés ganar:
+              te decimos qué precio por invitado pasarle a tu cliente y cuánto te queda.
             </p>
+            <ol className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-semibold text-ink">
+              {["Cargá tus costos", "Elegí tu margen", "Mirá tu precio por invitado"].map((t, i) => (
+                <li key={t} className="flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex size-6 items-center justify-center rounded-full bg-azul-soft text-[13px] text-azul-text"
+                  >
+                    {i + 1}
+                  </span>
+                  {t}
+                </li>
+              ))}
+            </ol>
             <Calculadora />
           </div>
         </section>

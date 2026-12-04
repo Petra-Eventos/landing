@@ -119,6 +119,18 @@ export function Calculadora() {
   const ok = !("error" in resultado);
   const total = ok ? resultado.total || 1 : 1;
 
+  // En el celular el presupuesto queda debajo de los números: mientras no se ve, una barra fija abajo muestra el precio
+  // por invitado, que cambia mientras escribís, y lleva al presupuesto.
+  const presupuesto = useRef<HTMLElement>(null);
+  const [presupuestoVisible, setPresupuestoVisible] = useState(true);
+  useEffect(() => {
+    const el = presupuesto.current;
+    if (!el || !("IntersectionObserver" in window)) return;
+    const obs = new IntersectionObserver(([e]) => setPresupuestoVisible(e.isIntersecting), { threshold: 0.15 });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
   return (
     <div className="mt-6 grid items-start gap-5 sm:mt-10 md:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       <form
@@ -175,6 +187,8 @@ export function Calculadora() {
 
       <div className="flex min-w-0 flex-col gap-5">
         <aside
+          ref={presupuesto}
+          id="presupuesto"
           aria-label="Tu presupuesto"
           className="overflow-hidden rounded-[18px] border border-line bg-surface-raised shadow-[0_24px_48px_-28px_#2a457373]"
         >
@@ -251,6 +265,26 @@ export function Calculadora() {
 
         <PedirPorWhatsApp resultado={ok ? resultado : null} />
       </div>
+
+      {!presupuestoVisible && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface-raised/95 px-4 pt-2.5 pb-[max(env(safe-area-inset-bottom),10px)] shadow-[0_-8px_24px_-12px_#2a457340] lg:hidden">
+          <div className="mx-auto flex max-w-[640px] items-center justify-between gap-3">
+            <p className="min-w-0 leading-tight">
+              <span className="block text-[12px] font-semibold text-ink-muted">Precio por invitado</span>
+              <span aria-live="polite" className="font-display text-[24px] font-semibold text-ink tabular-nums">
+                {ok ? pesos(resultado.precioPorInvitado) : "—"}
+              </span>
+            </p>
+            <button
+              type="button"
+              onClick={() => presupuesto.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              className="inline-flex min-h-11 shrink-0 items-center rounded-[12px] bg-azul px-4 text-[15px] font-bold text-on-azul"
+            >
+              Ver presupuesto
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
